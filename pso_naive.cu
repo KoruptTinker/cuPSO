@@ -48,21 +48,17 @@ __global__ void initialize_particles(double *position, double *velocity,
     curandState state;
     curand_init((unsigned long long)clock() + idx, 0, 0, &state);
 
-    // Initialize position and velocity with random values
     position[2 * idx] = curand_uniform_double(&state) * pos_range + min_pos;
     position[2 * idx + 1] = curand_uniform_double(&state) * pos_range + min_pos;
     velocity[2 * idx] = curand_uniform_double(&state) * vel_range + min_vel;
     velocity[2 * idx + 1] = curand_uniform_double(&state) * vel_range + min_vel;
 
-    // Calculate initial fitness
     fitness[idx] = fitness_function(position[2 * idx], position[2 * idx + 1]);
 
-    // Initialize personal best
     personal_best_position[2 * idx] = position[2 * idx];
     personal_best_position[2 * idx + 1] = position[2 * idx + 1];
     personal_best[idx] = fitness[idx];
 
-    // Store in shared memory for reduction
     privateBest[thread_idx] = fitness[idx];
     privateBestPos[2 * thread_idx] = position[2 * idx];
     privateBestPos[2 * thread_idx + 1] = position[2 * idx + 1];
@@ -87,7 +83,6 @@ __global__ void initialize_particles(double *position, double *velocity,
     atomicMin((unsigned long long int *)global_best,
               __double_as_longlong(privateBest[0]));
 
-    // Only update global best position if this thread found a better solution
     if (privateBest[0] < __longlong_as_double(atomicAdd(
                              (unsigned long long int *)global_best, 0))) {
       global_best_position[0] = privateBestPos[0];
@@ -240,9 +235,9 @@ int main(int argc, char *argv[]) {
   std::cout << "Starting PSO with " << n << " iterations" << std::endl;
 
   int particle_count = np;
-  double w = 1;  // Inertia weight
-  double c1 = 2; // Cognitive parameter
-  double c2 = 2; // Social parameter
+  double w = 1;  
+  double c1 = 2; 
+  double c2 = 2; 
   double min_pos = -10.0;
   double max_pos = 10.0;
   double min_vel = -4.0;
@@ -263,7 +258,7 @@ int main(int argc, char *argv[]) {
 
   double *global_best_position = (double *)malloc(2 * sizeof(double));
   double *h_global_best = (double *)malloc(sizeof(double));
-  *h_global_best = INFINITY; // Initialize to infinity
+  *h_global_best = INFINITY; 
 
   cudaMalloc((void **)&d_position, 2 * particle_count * sizeof(double));
   cudaMalloc((void **)&d_velocity, 2 * particle_count * sizeof(double));
